@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TechBoy DEVIS WEB PUGE</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<style>
+/* FOND ANIME TYPE HACKER ET TYPE MANGA ET TYPE PURGE*/
+body {
+  margin:0;
+  font-family: Arial, sans-serif;
+  background: black;
+  color: #00FF00;
+  overflow-x: hidden;
+}
+
+canvas#bg {
+  position: fixed;
+  top:0; left:0;
+  width: 100%; height: 100%;
+  z-index: -1;
+}
+
+header {
+  text-align:center;
+  padding:20px;
+  font-size:30px;
+  font-weight:bold;
+  color:#0ff;
+  text-shadow: 0 0 10px #0ff, 0 0 20px #0ff;
+}
+
+.container {
+  max-width:800px;
+  margin:auto;
+  padding:20px;
+  background: rgba(0,0,0,0.5);
+  border: 1px solid #0ff;
+  border-radius:10px;
+  box-shadow: 0 0 20px #0ff;
+}
+
+input, select, textarea {
+  width:100%;
+  padding:10px;
+  margin:5px 0;
+  border-radius:5px;
+  border:1px solid #0ff;
+  background: rgba(0,0,0,0.8);
+  color:#0ff;
+}
+
+button {
+  padding:10px 15px;
+  background:#0ff;
+  color:black;
+  border:none;
+  border-radius:5px;
+  cursor:pointer;
+  font-weight:bold;
+  margin-top:5px;
+}
+button:hover {
+  background:#00aa00;
+  color:white;
+}
+
+.post {
+  background: rgba(0,0,0,0.7);
+  padding:15px;
+  margin:10px 0;
+  border-radius:5px;
+  border: 1px solid #0ff;
+}
+
+.footer {
+  display:flex;
+  justify-content:space-between;
+  background: rgba(0,0,0,0.8);
+  padding:10px;
+  margin-top:20px;
+  border-top:1px solid #0ff;
+  color:#0ff;
+}
+
+.footer a {
+  color:#0ff;
+  text-decoration:none;
+}
+.footer a:hover {
+  text-decoration: underline;
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<header>TechBoy Davis Primi</header>
+
+<div class="container" id="auth-container">
+  <h2>Créer un compte / Se connecter</h2>
+  <input type="text" id="username" placeholder="Nom d'utilisateur">
+  <input type="email" id="email" placeholder="Email">
+  <input type="password" id="password" placeholder="Mot de passe">
+  <label for="status">Statut obligatoire :</label>
+  <select id="status">
+    <option value="">--Choisir le statut--</option>
+    <option value="PURGEUR">PURGEUR</option>
+    <option value="ANTI PURGEUR">ANTI PURGEUR</option>
+    <option value="ORGANISATION D'ORDRE">ORGANISATION D'ORDRE</option>
+  </select>
+  <button onclick="signup()">Créer un compte</button>
+  <button onclick="login()">Se connecter</button>
+</div>
+
+<div class="container" id="main-container" style="display:none;">
+  <h2>Bienvenue <span id="display-name"></span> (<span id="display-status"></span>)</h2>
+  <textarea id="post-text" placeholder="Écrire un post avec emojis..."></textarea>
+  <button onclick="createPost()">Publier</button>
+  <div id="posts"></div>
+</div>
+
+<div class="footer">
+  <div><a href="https://chat.whatsapp.com/EtqOzBugZKF602L0758ZI2?mode=gi_t" target="_blank">Groupe officiel</a></div>
+  <div><a href="https://whatsapp.com/channel/0029VbCTph6C1FuKu894yi0A" target="_blank">Chaîne officielle</a></div>
+  <div><a href="https://wa.me/923108743476" target="_blank">OWNER: +92 310 8743476</a></div>
+</div>
+
+<script>
+// Background Hacker style
+const canvas = document.getElementById('bg');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789@#$%^&*()*&^%".split("");
+const fontSize = 16;
+const columns = canvas.width / fontSize;
+const drops = Array(Math.floor(columns)).fill(1);
+
+function draw() {
+  ctx.fillStyle = "rgba(0,0,0,0.05)";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = "#0F0";
+  ctx.font = fontSize + "px monospace";
+  for(let i=0;i<drops.length;i++){
+    const text = letters[Math.floor(Math.random()*letters.length)];
+    ctx.fillText(text, i*fontSize, drops[i]*fontSize);
+    if(drops[i]*fontSize > canvas.height && Math.random() > 0.975) drops[i]=0;
+    drops[i]++;
+  }
+}
+setInterval(draw, 35);
+
+// Firebase config
+const firebaseConfig = {
+  apiKey: "AIzaSyAL-9Nvs2ewvFCEYqgx8L1JkaoQxiZL69c",
+  authDomain: "websitedevis.firebaseapp.com",
+  projectId: "websitedevis",
+  storageBucket: "websitedevis.firebasestorage.app",
+  messagingSenderId: "33325196513",
+  appId: "1:33325196513:android:f1d962c041bfd789a403a0"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// Signup/Login/Post (sans photo de profil)
+async function signup() {
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  const username = document.getElementById('username').value;
+  const status = document.getElementById('status').value;
+  if(!email || !password || !username || !status){ alert("Tout est obligatoire !"); return; }
+  try {
+    const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+    await db.collection('users').doc(userCredential.user.uid).set({username,status});
+    loadMain(userCredential.user.uid);
+  } catch(e){ alert(e.message); }
+}
+async function login() {
+  const email = document.getElementById('email').value;
+  const password = document.getElementById('password').value;
+  try {
+    const userCredential = await auth.signInWithEmailAndPassword(email, password);
+    loadMain(userCredential.user.uid);
+  } catch(e){ alert(e.message); }
+}
+async function loadMain(uid){
+  document.getElementById('auth-container').style.display='none';
+  document.getElementById('main-container').style.display='block';
+  const doc = await db.collection('users').doc(uid).get();
+  const data = doc.data();
+  document.getElementById('display-name').innerText = data.username;
+  document.getElementById('display-status').innerText = data.status;
+  db.collection('posts').orderBy('timestamp','desc').onSnapshot(snapshot=>{
+    const postsDiv = document.getElementById('posts');
+    postsDiv.innerHTML='';
+    snapshot.forEach(doc=>{
+      const post = doc.data();
+      postsDiv.innerHTML += `<div class="post"><strong>${post.username}</strong> (${post.status})<br>${post.text}<br><small>❤️ ${post.likes||0} | 💬 ${post.comments?.length||0}</small></div>`;
+    });
+  });
+}
+async function createPost(){
+  const text = document.getElementById('post-text').value;
+  const user = auth.currentUser;
+  if(!text) return alert("Écris quelque chose !");
+  const userDoc = await db.collection('users').doc(user.uid).get();
+  const data = userDoc.data();
+  await db.collection('posts').add({
+    uid:user.uid,
+    username:data.username,
+    status:data.status,
+    text,
+    likes:0,
+    comments:[],
+    timestamp:firebase.firestore.FieldValue.serverTimestamp()
+  });
+  document.getElementById('post-text').value='';
+}
+</script>
+
+</body>
+</html>
